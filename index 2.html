@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desafio das Bolinhas</title>
+<style>
+:root{--bg:#101827;--panel:#1b2940;--panel2:#243550;--text:#f5f7fb;--muted:#b9c5d6;--accent:#72e0b2;--gold:#ffd166;--danger:#ff8585}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#263b59,#101827 58%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+main{width:min(920px,94%);margin:0 auto;padding:28px 0 50px}
+header{text-align:center;margin-bottom:22px}h1{font-size:clamp(2rem,6vw,3.3rem);margin:0;color:var(--accent)}header p{color:var(--muted);margin:8px 0}
+.card{background:rgba(27,41,64,.96);border:1px solid #344762;border-radius:20px;padding:20px;margin:14px 0;box-shadow:0 12px 30px #0003}
+h2{margin:0 0 14px;font-size:1.25rem}label{display:block;color:var(--muted);font-weight:600;margin:12px 0 6px}
+input,button{font:inherit}input[type=text],input[type=number]{width:100%;padding:12px 14px;border:1px solid #50627c;border-radius:12px;background:#101b2c;color:white}
+button{border:0;border-radius:12px;padding:12px 16px;background:var(--accent);color:#10251e;font-weight:800;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:var(--panel2);color:var(--text);border:1px solid #50627c}.small{padding:8px 11px;font-size:.9rem}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.player{background:var(--panel2);border:1px solid #405675;border-radius:14px;padding:13px}.player strong{display:block;overflow-wrap:anywhere}.balls{font-size:1.35rem;letter-spacing:2px;margin-top:7px}.muted{color:var(--muted)}.hidden{display:none!important}
+.notice{padding:13px;border-radius:12px;background:#14243a;color:var(--muted);margin:12px 0}
+.pill{display:inline-block;padding:5px 10px;border-radius:99px;background:#344762;color:#e9f1fc;font-size:.85rem}
+.choice{display:flex;gap:8px;flex-wrap:wrap}.choice button{flex:1;min-width:70px}.choice button.selected{outline:3px solid var(--gold);background:var(--gold);color:#10251e}
+.center{text-align:center}.big{font-size:2.4rem;font-weight:900;color:var(--gold)}.status{font-weight:800;color:var(--accent)}
+footer{text-align:center;color:var(--muted);font-size:.85rem;margin-top:25px}
+
+:root{--panel2:#43207a;--text:#fff;--muted:#e2cffc;--accent:#3df5d0;--gold:#ffe14d}
+body{background:linear-gradient(-45deg,#2b0a57,#7b1fa2,#d6246e,#3a1c9e);background-size:400% 400%;animation:fundo 14s ease infinite;overflow-x:hidden}
+.card{background:rgba(38,12,78,.88);border-color:#b366ff;animation:entra .5s cubic-bezier(.2,1.4,.4,1) both}
+input[type=text],input[type=number]{background:#1d0840;border-color:#9d6bea}
+.secondary{border-color:#a975f0}.player{border-color:#c084fc;animation:entra .4s both;transition:transform .2s}
+.player:hover{transform:translateY(-4px) rotate(-1deg)}.notice,.pill{background:#4a1d86}
+h1{animation:flutua 2.5s ease-in-out infinite;text-shadow:0 0 22px #3df5d099}
+button{transition:transform .15s,filter .15s}button:not(:disabled):hover{transform:scale(1.04);filter:brightness(1.12)}button:not(:disabled):active{transform:scale(.92)}
+#startGame:not(:disabled),#saveTurn:not(:disabled),#nextRound{background:linear-gradient(90deg,#3df5d0,#ffe14d);animation:pulsa 1.4s infinite}
+.choice button.selected{animation:pula .45s}.balls{display:inline-block;animation:pula .7s}
+#trueTotal{font-size:4rem;animation:pula .8s}.big{text-shadow:0 0 18px #ffe14d88}
+.fx{position:fixed;pointer-events:none;z-index:9;left:0;top:0}
+@keyframes fundo{50%{background-position:100% 50%}}
+@keyframes entra{from{opacity:0;transform:translateY(30px) scale(.92)}}
+@keyframes flutua{50%{transform:translateY(-8px) rotate(1.5deg)}}
+@keyframes pulsa{50%{box-shadow:0 0 0 8px #3df5d033}}
+@keyframes pula{40%{transform:translateY(-12px) scale(1.18)}70%{transform:translateY(2px) scale(.95)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>🎯 Desafio das Bolinhas</h1><p>Acerte a soma, retire uma bolinha e seja o primeiro a zerar!</p></header>
+
+<section id="setup" class="card">
+  <h2>1. Monte sua família</h2>
+  <p class="muted">Adicione de 2 a 20 participantes. Cada pessoa começa com 3 bolinhas.</p>
+  <div class="row">
+    <input id="playerName" type="text" maxlength="24" placeholder="Nome do participante">
+    <button id="addPlayer">Adicionar</button>
+  </div>
+  <p id="setupError" role="alert" style="color:var(--danger);margin:8px 0 0"></p>
+  <div id="setupPlayers" class="players" style="margin-top:14px"></div>
+  <div class="row" style="margin-top:16px">
+    <button id="startGame" disabled>Começar jogo</button>
+  </div>
+</section>
+
+<section id="game" class="hidden">
+  <div class="card">
+    <div class="row"><div><span class="pill" id="roundLabel">Rodada 1</span></div><div class="center"><span class="muted">Participantes</span><div class="big" id="playerCount">0</div></div></div>
+    <h2>Placar</h2><div id="scoreboard" class="players"></div>
+  </div>
+
+  <div id="turnCard" class="card">
+    <h2 id="turnTitle">Vez de alguém</h2>
+    <div class="notice" id="turnNotice">Passe o aparelho para a pessoa da vez. Os outros não devem olhar.</div>
+    <div id="selectionArea">
+      <label>Quantas bolinhas você vai colocar na mão?</label>
+      <div class="choice" id="ballChoices"></div>
+      <label>Qual é seu palpite para a soma de todas as mãos?</label>
+      <input id="guessInput" type="number" min="0" step="1" placeholder="Digite a soma que você acha">
+      <p id="guessHint" class="muted"></p>
+      <button id="saveTurn" style="width:100%;margin-top:14px" disabled>Confirmar e passar o aparelho</button>
+    </div>
+    <div id="waitingArea" class="hidden center">
+      <p class="status">Sua escolha foi registrada!</p>
+      <p class="muted">Passe o aparelho para o próximo participante.</p>
+      <button id="nextTurn">Próxima pessoa</button>
+    </div>
+  </div>
+
+  <div id="revealCard" class="card hidden">
+    <h2>2. Hora de revelar!</h2>
+    <div id="roundMessage" class="notice center" style="font-size:1.3rem;font-weight:800;color:var(--gold)"></div>
+    <p class="muted">Todos mostram as bolinhas. Confira o total e veja quem acertou.</p>
+    <div class="center"><div class="muted">Soma verdadeira</div><div class="big" id="trueTotal">0</div></div>
+    <div id="roundResults" class="players"></div>
+    <button id="nextRound" style="width:100%">Começar próxima rodada</button>
+  </div>
+
+  <div id="winnerCard" class="card hidden center">
+    <div class="big">🏆</div><h2 id="winnerTitle">Temos um vencedor!</h2>
+    <p id="winnerText"></p>
+    <button id="restart">Jogar novamente</button>
+  </div>
+</section>
+<footer>Jogo familiar • Feito para jogar em um único celular ou computador</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let names=[], players=[], round=1, turn=0, selected=0, entries=[];
+function renderSetup(){
+  $('setupPlayers').innerHTML='';
+  names.forEach((name,i)=>{
+    const el=document.createElement('div');el.className='player';
+    const strong=document.createElement('strong');strong.textContent=name;
+    const remove=document.createElement('button');remove.className='secondary small';remove.textContent='Remover';remove.onclick=()=>{names.splice(i,1);renderSetup()};
+    el.append(strong,remove);$('setupPlayers').append(el);
+  });
+  $('startGame').disabled=names.length<2;
+}
+$('addPlayer').onclick=()=>{
+  const name=$('playerName').value.trim();$('setupError').textContent='';
+  if(!name)return;
+  if(names.length>=20){$('setupError').textContent='O máximo é 20 participantes.';return;}
+  if(names.some(n=>n.toLowerCase()===name.toLowerCase())){$('setupError').textContent='Esse nome já foi adicionado.';return;}
+  names.push(name);$('playerName').value='';renderSetup();$('playerName').focus();
+};
+$('playerName').addEventListener('keydown',e=>{if(e.key==='Enter')$('addPlayer').click()});
+function start(){
+  players=names.map(name=>({name,left:3}));round=1;beginRound();
+  $('setup').classList.add('hidden');$('game').classList.remove('hidden');
+}
+$('startGame').onclick=start;
+function renderBoard(){
+  $('roundLabel').textContent='Rodada '+round;
+  $('playerCount').textContent=players.length;
+  $('scoreboard').innerHTML='';
+  players.forEach(p=>{
+    const el=document.createElement('div');el.className='player';
+    const name=document.createElement('strong');name.textContent=p.name;
+    const count=document.createElement('div');count.className='balls';count.textContent='🔴 '.repeat(p.left)||'—';
+    const sub=document.createElement('div');sub.className='muted';sub.textContent=p.left+' bolinha(s) restantes';
+    el.append(name,count,sub);$('scoreboard').append(el);
+  });
+}
+function beginRound(){
+  entries=players.map(()=>null);turn=0;selected=0;
+  $('revealCard').classList.add('hidden');$('winnerCard').classList.add('hidden');$('turnCard').classList.remove('hidden');
+  renderBoard();showTurn();
+}
+function activeIndices(){return players.map((p,i)=>p.left>0?i:-1).filter(i=>i>=0)}
+function showTurn(){
+  const active=activeIndices();
+  if(turn>=active.length){showReveal();return}
+  const idx=active[turn],p=players[idx];selected=-1;
+  $('turnTitle').textContent='Vez de: '+p.name;
+  $('turnNotice').textContent='Passe o aparelho para '+p.name+'. As outras pessoas não devem olhar a tela.';
+  $('selectionArea').classList.remove('hidden');$('waitingArea').classList.add('hidden');
+  $('guessInput').value='';$('saveTurn').disabled=true;
+  $('ballChoices').innerHTML='';
+  for(let n=round===1?1:0;n<=Math.min(3,p.left);n++){
+    const b=document.createElement('button');b.className='secondary';b.textContent=n===0?'0 (nada)':n+' 🔴';b.onclick=()=>{
+      selected=n;[...$('ballChoices').children].forEach(x=>x.classList.remove('selected'));b.classList.add('selected');validateTurn();
+    };$('ballChoices').append(b);
+  }
+  const [min,max]=limits();
+  $('guessInput').min=min;$('guessInput').max=max;
+  $('guessHint').textContent='A soma pode ir de '+min+' a '+max+'.';
+  $('nextTurn').textContent=turn===active.length-1?'Revelar resultado':'Próxima pessoa';
+  $('guessInput').oninput=validateTurn;
+}
+function limits(){const a=activeIndices();return [round===1?a.length:0,a.reduce((s,i)=>s+Math.min(3,players[i].left),0)]}
+function validateTurn(){
+  const [min,max]=limits();
+  const guess=Number($('guessInput').value);
+  $('saveTurn').disabled=!(selected>=0&&$('guessInput').value!==''&&Number.isInteger(guess)&&guess>=min&&guess<=max);
+}
+$('saveTurn').onclick=()=>{
+  const idx=activeIndices()[turn];
+  entries[idx]={put:selected,guess:Number($('guessInput').value)};
+  $('selectionArea').classList.add('hidden');$('waitingArea').classList.remove('hidden');
+};
+$('nextTurn').onclick=()=>{turn++;showTurn()};
+function showReveal(){
+  $('turnCard').classList.add('hidden');$('revealCard').classList.remove('hidden');
+  const total=entries.reduce((sum,e)=>sum+(e?e.put:0),0);
+  contar(total);
+  const winners=[];
+  $('roundResults').innerHTML='';
+  players.forEach((p,i)=>{
+    const e=entries[i];const el=document.createElement('div');el.className='player';
+    const name=document.createElement('strong');name.textContent=p.name;
+    const detail=document.createElement('div');detail.className='muted';
+    if(e){detail.textContent='Colocou '+e.put+' • Palpite: '+e.guess;if(e.guess===total)winners.push(i)}
+    else{detail.textContent='Já terminou suas bolinhas • Só participou do palpite'}
+    el.append(name,detail);$('roundResults').append(el);
+  });
+  if(winners.length){
+    winners.forEach(i=>players[i].left=Math.max(0,players[i].left-1));
+    $('roundMessage').textContent='🎉 '+new Intl.ListFormat('pt-BR').format(winners.map(i=>players[i].name))+(winners.length===1?' acertou e retirou 1 bolinha!':' acertaram e retiraram 1 bolinha cada!');
+  }else $('roundMessage').textContent='Ninguém acertou desta vez. Ninguém retira bolinha nesta rodada.';
+  renderBoard();
+  const champions=players.filter(p=>p.left===0);
+  if(champions.length)confete(140);else if(winners.length)confete(50);
+  scrollTo({top:0,behavior:'smooth'});
+  if(champions.length){
+    $('nextRound').classList.add('hidden');
+    $('winnerCard').classList.remove('hidden');
+    $('winnerTitle').textContent=champions.length===1?'Temos um vencedor!':'Temos vencedores!';
+    $('winnerText').textContent=champions.map(p=>p.name).join(' e ')+(champions.length===1?' zerou as bolinhas primeiro!':' zeraram as bolinhas nesta mesma rodada!');
+  }else $('nextRound').classList.remove('hidden');
+}
+$('nextRound').onclick=()=>{round++;beginRound()};
+$('restart').onclick=()=>{
+  $('game').classList.add('hidden');$('setup').classList.remove('hidden');$('winnerCard').classList.add('hidden');
+  $('nextRound').classList.remove('hidden');renderSetup();
+};
+
+const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function particula(txt,de,ate,ms){
+  const e=document.createElement('span');e.className='fx';e.textContent=txt;document.body.append(e);
+  e.animate([de,ate],{duration:ms,easing:'cubic-bezier(.2,.6,.5,1)',fill:'forwards'}).onfinish=()=>e.remove();
+}
+function confete(qtd){
+  if(calmo)return;
+  const itens=['🎉','🎊','⭐','🔴','💜','✨'];
+  for(let i=0;i<qtd;i++){const x=Math.random()*(innerWidth-30);
+    particula(itens[i%itens.length],{transform:`translate(${x}px,-40px) rotate(0)`},{transform:`translate(${x+Math.random()*120-60}px,${innerHeight}px) rotate(${Math.random()*720}deg)`},1600+Math.random()*1800);}
+}
+document.addEventListener('click',e=>{
+  if(calmo||!e.target.closest('button')||!e.clientX)return;
+  for(let i=0;i<6;i++){const a=i*Math.PI/3;
+    particula('✨',{transform:`translate(${e.clientX-8}px,${e.clientY-8}px)`,opacity:1},{transform:`translate(${e.clientX-8+Math.cos(a)*45}px,${e.clientY-8+Math.sin(a)*45}px)`,opacity:0},500);}
+});
+function contar(alvo){
+  let n=0;$('trueTotal').textContent=0;
+  const t=setInterval(()=>{if(n>=alvo){clearInterval(t);return}$('trueTotal').textContent=++n},90);
+}
+renderSetup();
+</script>
+</body>
+</html>
